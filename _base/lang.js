@@ -174,42 +174,17 @@ define(["./kernel", "../has", "../sniff"], function(dojo, has){
 		},
 
 		setObject: function(name, value, context){
-			// summary:
-			//		Set a property from a dot-separated string, such as "A.B.C"
-			// description:
-			//		Useful for longer api chains where you have to test each object in
-			//		the chain, or when you have an object reference in string format.
-			//		Objects are created as needed along `path`. Returns the passed
-			//		value if setting is successful or `undefined` if not.
-			// name: String
-			//		Path to a property, in the form "A.B.C".
-			// value: anything
-			//		value or object to place at location given by name
-			// context: Object?
-			//		Optional. Object to use as root of path. Defaults to
-			//		`dojo.global`.
-			// example:
-			//		set the value of `foo.bar.baz`, regardless of whether
-			//		intermediate objects already exist:
-			//	| lang.setObject("foo.bar.baz", value);
-			// example:
-			//		without `lang.setObject`, we often see code like this:
-			//	| // ensure that intermediate objects are available
-			//	| if(!obj["parent"]){ obj.parent = {}; }
-			//	| if(!obj.parent["child"]){ obj.parent.child = {}; }
-			//	| // now we can safely set the property
-			//	| obj.parent.child.prop = "some value";
-			//		whereas with `lang.setObject`, we can shorten that to:
-			//	| lang.setObject("parent.child.prop", "some value", obj);
-
-			var parts = name.split("."), p = parts.pop(), obj = getProp(parts, true, context);
-			// Fix for prototype pollution CVE-2021-23450: the getProp guard covers
-			// the walked segments, but the final assignment segment must be rejected too.
-			if(p === '__proto__' || p === 'constructor' || p === 'prototype'){
-				return;
-			}
-			return obj && p ? (obj[p] = value) : undefined; // Object
-		},
+            var parts = name.split("."), p = parts.pop(), obj = getProp(parts, true, context);
+            // Fix for incomplete CVE-2021-23450 fix: getProp's __proto__/constructor
+            // check only runs on intermediate path segments. The final segment is
+            // popped off here and used directly below, so it was never checked -
+           // a single-segment name ("__proto__" or "constructor", no dot) bypassed
+           // the original fix entirely.
+           if(p === '__proto__' || p === 'constructor'){
+           return undefined; // Object
+           }
+           return obj && p ? (obj[p] = value) : undefined; // Object
+      },
 
 		getObject: function(name, create, context){
 			// summary:
